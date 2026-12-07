@@ -9,36 +9,36 @@
 
 :root {
   --radius: 0.625rem;
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --background: oklch(0.18 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
+  --font-sans: "Roboto", "Arial", ui-sans-serif, system-ui, sans-serif;
+  --background: #0f0f0f;
+  --foreground: #f1f1f1;
+  --card: #1a1a1a;
   --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.235 0 0);
+  --popover: #282828;
   --popover-foreground: oklch(0.985 0 0);
   --primary: oklch(0.922 0 0);
   --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
+  --secondary: #272727;
   --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.3 0 0);
+  --muted: #272727;
+  --muted-foreground: #aaaaaa;
+  --accent: #3f3f3f;
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
-  --sidenav: oklch(0.2 0 0);
+  --sidenav: #0f0f0f;
   --sidenav-foreground: oklch(0.985 0 0);
-  --sidenav-accent: oklch(0.269 0 0);
+  --sidenav-accent: rgb(255 255 255 / 10%);
   --sidenav-accent-foreground: oklch(0.985 0 0);
   --sidenav-border: oklch(1 0 0 / 8%);
   --success: oklch(0.65 0.16 145);
   --success-foreground: oklch(0.205 0 0);
   --warning: oklch(0.65 0.16 55);
   --warning-foreground: oklch(0.205 0 0);
-  --surface: oklch(0.22 0 0);
-  --player: oklch(0.2 0 0);
+  --surface: #181818;
+  --player: #0f0f0f;
   --heart: oklch(0.7 0.17 15);
 }
 
@@ -148,6 +148,13 @@
     background: color-mix(in oklab, var(--background) 78%, transparent);
     -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5);
   }
+  /* YouTube-Look */
+  .yt-chip { flex-shrink: 0; border-radius: 8px; background: rgb(255 255 255 / 10%); padding: 0 12px; height: 32px; font-size: 14px; font-weight: 500; white-space: nowrap; transition: background 120ms; }
+  .yt-chip:hover { background: rgb(255 255 255 / 20%); }
+  .yt-chip.on { background: #f1f1f1; color: #0f0f0f; }
+  .yt-search { display: flex; height: 40px; width: 100%; overflow: hidden; border-radius: 9999px; border: 1px solid #303030; background: #121212; }
+  .yt-search:focus-within { border-color: #1c62b9; }
+  .yt-grid { display: grid; gap: 40px 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); }
   .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .blur-thumbs .thumb img { filter: blur(14px); }

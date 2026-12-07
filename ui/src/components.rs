@@ -267,8 +267,6 @@ pub fn VideoCard(
     #[props(default)] progress: Option<f64>,
     #[props(default)] actions: Option<Element>,
     #[props(default)] compact: bool,
-    /// Warum vorgeschlagen (Startseite)
-    #[props(default)] reason: Option<String>,
 ) -> Element {
     let s = SETTINGS.read().clone();
     // Im Stream-Modus keine Spuren aus dem Verlauf zeigen
@@ -374,20 +372,20 @@ pub fn VideoCard(
             div { class: "flex min-w-0 flex-1 gap-2.5",
                 if !horizontal && !s.hide_channel_avatars && v.author_thumb.is_some() {
                     Link { to: channel_route(&v.author_id), class: "mt-0.5 shrink-0",
-                        img { class: "size-8 rounded-full bg-muted object-cover", src: v.author_thumb.clone().unwrap_or_default(), loading: "lazy", alt: "" }
+                        img { class: "size-9 rounded-full bg-muted object-cover", src: v.author_thumb.clone().unwrap_or_default(), loading: "lazy", alt: "" }
                     }
                 }
                 div { class: "min-w-0 flex-1",
                     a { href: "{href}", onclick: open2, title: "{title_attr}",
-                        class: if compact { "line-clamp-2 text-sm font-medium leading-snug" } else { "line-clamp-2 text-[15px] font-medium leading-snug" },
+                        class: if compact { "line-clamp-2 text-sm font-medium leading-snug" } else { "line-clamp-2 text-base font-medium leading-[22px]" },
                         "{title}"
                     }
                     if !v.author.is_empty() {
                         if v.author_id.is_empty() {
-                            div { class: "mt-1 truncate text-xs text-muted-foreground", "{v.author}" }
+                            div { class: "mt-1 truncate text-sm text-muted-foreground", "{v.author}" }
                         } else {
                             Link { to: channel_route(&v.author_id),
-                                class: "mt-1 flex items-center gap-1 truncate text-xs text-muted-foreground hover:text-foreground",
+                                class: "mt-1 flex items-center gap-1 truncate text-sm text-muted-foreground hover:text-foreground",
                                 if is_twitch_id(&v.author_id) { TwitchGlyph { class: "size-3 shrink-0 text-[#a970ff]" } }
                                 "{v.author}"
                                 if v.verified { icons::Check { class: "size-3" } }
@@ -395,13 +393,7 @@ pub fn VideoCard(
                         }
                     }
                     if !meta.is_empty() {
-                        div { class: "truncate text-xs text-muted-foreground", "{meta}" }
-                    }
-                    if let Some(r) = reason.filter(|r| !r.is_empty()) {
-                        div { class: "mt-1 flex items-center gap-1 truncate text-[11px] text-muted-foreground/80",
-                            icons::Sparkles { class: "size-3 shrink-0" }
-                            span { class: "truncate", "{r}" }
-                        }
+                        div { class: "truncate text-sm text-muted-foreground", "{meta}" }
                     }
                     if horizontal && !compact {
                         if let Some(d) = &v.description {
@@ -436,7 +428,7 @@ pub fn VideoGrid(
     #[props(default)] list: Option<String>,
 ) -> Element {
     let list_view = SETTINGS.read().list_view;
-    let grid = if list_view { "flex flex-col gap-4" } else { "edge-grid grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 md:gap-y-7" };
+    let grid = if list_view { "flex flex-col gap-4" } else { "edge-grid yt-grid" };
     let ids: Vec<String> = videos.iter().map(|v| v.id.clone()).collect();
     use_effect(use_reactive!(|ids| load_dearrow(ids)));
     let (shorts, normal): (Vec<VideoItem>, Vec<VideoItem>) = if list_view { (vec![], videos) } else { videos.into_iter().partition(|v| v.short) };

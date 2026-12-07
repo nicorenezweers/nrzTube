@@ -3,5 +3,5 @@
   "app": "nrz-tube",
   "tagPrefix": "umbrel-",
   "package": "umbrel",
-  "releaseNotes": "Security updates (nrzSecurity): rusqlite 0.41 (SQLite / libsqlite3-sys 0.39), url 2.5.9, cookie 0.18.3."
+  "releaseNotes": "YouTube look, new dynamic home feed with topic chips and endless loading (no more reasons), yearly recap from 1 December. TikTok, Instagram, X and the social feed were removed."
 }

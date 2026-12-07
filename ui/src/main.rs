@@ -14,6 +14,7 @@ use pages::account::AccountGate;
 use pages::channel::ChannelPage;
 use pages::feed::{Feed, NotFound};
 use pages::home::Home;
+use pages::year_recap::YearRecapPage;
 use pages::stream::StreamPage;
 use pages::history::HistoryPage;
 use pages::layout::Layout;
@@ -25,7 +26,6 @@ use pages::subscriptions::Subscriptions;
 use pages::trending::Trending;
 use pages::party::{PartyPage, PartyStart};
 use pages::twitch::{TwitchChannelPage, TwitchHome};
-use pages::social::{SocialHome, SocialPostPage, SocialProfilePage};
 use pages::watch::Watch;
 
 static CSS: Asset = asset!("/assets/tailwind.css");
@@ -55,12 +55,6 @@ pub enum Route {
         TwitchHome { game: String },
         #[route("/twitch/:login?:tab")]
         TwitchChannelPage { login: String, tab: String },
-        #[route("/social?:p")]
-        SocialHome { p: String },
-        #[route("/social/:platform/p/:id?:h")]
-        SocialPostPage { platform: String, id: String, h: String },
-        #[route("/social/:platform/:handle")]
-        SocialProfilePage { platform: String, handle: String },
         #[route("/party")]
         PartyStart {},
         #[route("/playlist?:list")]
@@ -73,6 +67,8 @@ pub enum Route {
         Subscriptions {},
         #[route("/history")]
         HistoryPage {},
+        #[route("/rueckblick/:year")]
+        YearRecapPage { year: String },
         #[route("/settings?:tab")]
         SettingsPage { tab: String },
     #[end_layout]

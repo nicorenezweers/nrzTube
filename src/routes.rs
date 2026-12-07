@@ -253,7 +253,6 @@ pub async fn admin_info(State(state): State<AppState>, Admin(_): Admin) -> Json<
         registration_open: state.db.app_setting("registration_open").as_deref() == Some("1"),
         ytdlp_version: state.ytdlp.version.lock().await.clone(),
         youtube_cookies: state.ytdlp.has_cookies().await,
-        social_cookies: state.social.status().into_iter().filter(|s| s.login).map(|s| s.platform).collect(),
     })
 }
 
@@ -805,11 +804,15 @@ pub async fn rate(State(state): State<AppState>, User(me): User, Path(id): Path<
 pub struct HomeQ {
     #[serde(default)]
     refresh: bool,
+    #[serde(default)]
+    topic: String,
+    #[serde(default)]
+    page: u32,
 }
 
 pub async fn home(State(state): State<AppState>, User(me): User, Query(q): Query<HomeQ>) -> Json<HomeFeed> {
     let (s, l) = loc(&state, &me);
-    let mut feed = crate::reco::home(&state, &me, &l, q.refresh).await;
+    let mut feed = crate::reco::home(&state, &me, &l, q.refresh, q.topic.trim(), q.page.min(12)).await;
     let w = watched_set(&state, &s, &me);
     feed.items.retain(|i| keep_video(&s, &w, &i.video));
     Json(feed)

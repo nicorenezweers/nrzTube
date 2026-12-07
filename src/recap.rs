@@ -165,3 +165,111 @@ pub async fn video(State(state): State<AppState>, User(me): User, Path(id): Path
     let v = rv(&s, &id, total);
     Json(RecapDetail { title: v.video.title.clone(), thumb: v.video.thumb.clone(), total, days: fill_days(from, today, &per_day), videos: vec![], video: Some(v) })
 }
+
+// ------------------------------------------------------------------ Jahresrückblick
+
+fn unlocked(year: i32) -> bool {
+    chrono::NaiveDate::from_ymd_opt(year, 12, 1).is_some_and(|d| chrono::Local::now().date_naive() >= d)
+}
+
+/// Jahre mit Daten, die schon freigeschaltet sind (neuestes zuerst)
+pub async fn years(State(state): State<AppState>, User(me): User) -> Json<RecapYears> {
+    let mut ys: Vec<i32> = vec![];
+    for (_, _, day, _, _) in state.db.watch_log(me.id, "0000-00-00") {
+        if let Some(y) = day.get(..4).and_then(|y| y.parse::<i32>().ok()) {
+            if !ys.contains(&y) {
+                ys.push(y);
+            }
+        }
+    }
+    ys.retain(|y| unlocked(*y));
+    ys.sort_by(|a, b| b.cmp(a));
+    Json(RecapYears { years: ys })
+}
+
+pub async fn year(State(state): State<AppState>, User(me): User, Path(year): Path<i32>) -> Json<YearRecap> {
+    use chrono::Datelike;
+    let mut out = YearRecap { year, available: unlocked(year), unlock: format!("{year}-12-01"), months: vec![0.0; 12], weekdays: vec![0.0; 7], hours: vec![0.0; 24], ..Default::default() };
+    if !out.available {
+        return Json(out);
+    }
+    let s = load(&state, me.id);
+    let (from, to) = (format!("{year}-01-01"), format!("{year}-12-31"));
+    let mut per_video: HashMap<String, f64> = HashMap::new();
+    let mut per_day: HashMap<String, f64> = HashMap::new();
+    let mut first_seen: HashMap<String, String> = HashMap::new();
+    let mut ch_of: HashMap<String, String> = HashMap::new();
+    for (vid, ch, day, hour, sec) in state.db.watch_log(me.id, "0000-00-00") {
+        let key = if !ch.is_empty() { ch.clone() } else { s.hist.get(&vid).map(|t| t.0.author_id.clone()).unwrap_or_default() };
+        if !key.is_empty() {
+            let e = first_seen.entry(key.clone()).or_insert_with(|| day.clone());
+            if day < *e {
+                *e = day.clone();
+            }
+        }
+        if day < from || day > to {
+            continue;
+        }
+        *per_video.entry(vid.clone()).or_default() += sec;
+        *per_day.entry(day.clone()).or_default() += sec;
+        ch_of.insert(vid.clone(), key.clone());
+        if (0..24).contains(&hour) {
+            out.hours[hour as usize] += sec;
+        }
+        if let Ok(d) = chrono::NaiveDate::parse_from_str(&day, "%Y-%m-%d") {
+            out.months[d.month0() as usize] += sec;
+            out.weekdays[d.weekday().num_days_from_monday() as usize] += sec;
+        }
+        if key.starts_with("tw:") || vid.starts_with("tw:") {
+            out.twitch_seconds += sec;
+        }
+    }
+    let mut videos: Vec<RecapVideo> = per_video.iter().filter(|(_, x)| **x >= 1.0).map(|(id, x)| rv(&s, id, *x)).collect();
+    videos.sort_by(|a, b| b.seconds.total_cmp(&a.seconds));
+    let mut chans: HashMap<String, RecapChannel> = HashMap::new();
+    for v in &videos {
+        let id = if v.video.author_id.is_empty() { ch_of.get(&v.video.id).cloned().filter(|c| !c.is_empty()).unwrap_or_else(|| format!("?{}", v.video.author)) } else { v.video.author_id.clone() };
+        let c = chans.entry(id.clone()).or_insert_with(|| RecapChannel { id, name: v.video.author.clone(), thumb: v.video.author_thumb.clone().unwrap_or_default(), ..Default::default() });
+        c.seconds += v.seconds;
+        c.videos += 1;
+        if c.thumb.is_empty() {
+            c.thumb = v.video.author_thumb.clone().unwrap_or_default();
+        }
+    }
+    let subs: HashMap<String, String> = state.db.subscriptions(me.id).into_iter().map(|x| (x.channel_id, x.thumb)).collect();
+    for c in chans.values_mut() {
+        if c.thumb.is_empty() {
+            if let Some(t) = subs.get(&c.id) {
+                c.thumb = t.clone();
+            }
+        }
+    }
+    out.new_channels = chans.keys().filter(|id| first_seen.get(*id).is_some_and(|d| *d >= from)).count() as u32;
+    let mut channels: Vec<RecapChannel> = chans.into_values().filter(|c| c.seconds >= 1.0).collect();
+    channels.sort_by(|a, b| b.seconds.total_cmp(&a.seconds));
+    out.total = videos.iter().map(|v| v.seconds).sum();
+    out.videos = videos.len() as u32;
+    out.channels = channels.len() as u32;
+    // Aktive Tage (mind. 1 Minute) und längste Serie
+    let mut days: Vec<chrono::NaiveDate> = per_day.iter().filter(|(_, x)| **x >= 60.0).filter_map(|(d, _)| chrono::NaiveDate::parse_from_str(d, "%Y-%m-%d").ok()).collect();
+    days.sort();
+    out.active_days = days.len() as u32;
+    let (mut best, mut run, mut prev) = (0u32, 0u32, None::<chrono::NaiveDate>);
+    for d in &days {
+        run = if prev.is_some_and(|p| p.succ_opt() == Some(*d)) { run + 1 } else { 1 };
+        best = best.max(run);
+        prev = Some(*d);
+    }
+    out.streak = best;
+    out.busiest_day = per_day.iter().max_by(|a, b| a.1.total_cmp(b.1)).map(|(d, x)| RecapDay { day: d.clone(), seconds: *x });
+    // Chronotyp nach der Uhrzeit mit der meisten Sehzeit
+    let part = |r: &[usize]| r.iter().map(|h| out.hours[*h]).sum::<f64>();
+    let parts = [("night", part(&[22, 23, 0, 1, 2, 3, 4])), ("early", part(&[5, 6, 7, 8, 9])), ("noon", part(&[10, 11, 12, 13, 14, 15, 16])), ("evening", part(&[17, 18, 19, 20, 21]))];
+    if out.total > 0.0 {
+        out.chronotype = parts.iter().max_by(|a, b| a.1.total_cmp(&b.1)).map(|p| p.0.to_string()).unwrap_or_default();
+    }
+    out.likes = state.db.ratings(me.id).iter().filter(|(_, r, at)| *r > 0 && crate::db::year_of(*at) == year).count() as u32;
+    out.top_channels = channels.into_iter().take(10).collect();
+    out.top_videos = videos.into_iter().take(10).collect();
+    Json(out)
+}

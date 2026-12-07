@@ -100,10 +100,6 @@ fn Header() -> Element {
             nav.push(r);
             return;
         }
-        if let Some(r) = crate::pages::social::social_route(&text) {
-            nav.push(r);
-            return;
-        }
         if lower.contains("youtube.com/") || lower.contains("youtu.be/") || text.starts_with('@') {
             spawn(async move {
                 if let Ok(r) = api::get::<serde_json::Value>(&format!("/api/resolve?q={}", api::enc(&text))).await {
@@ -136,11 +132,11 @@ fn Header() -> Element {
                     onclick: move |_| { let v = SIDEBAR(); *SIDEBAR.write() = !v; },
                     icons::Menu {}
                 }
-                Link { to: Route::Home {}, class: "flex shrink-0 items-center gap-2 px-1 font-semibold tracking-tight",
-                    span { class: "flex size-6 items-center justify-center rounded-md bg-primary text-primary-foreground",
-                        icons::Play { class: "size-3.5 fill-current" }
+                Link { to: Route::Home {}, class: "flex shrink-0 items-center gap-1 px-1",
+                    span { class: "flex h-5 w-7 items-center justify-center rounded-md bg-[#ff0000]",
+                        icons::Play { class: "size-3 fill-white text-white" }
                     }
-                    span { class: "text-[16px] sm:text-[15px]", "nrzTube" }
+                    span { class: "text-xl font-bold tracking-tighter", "nrzTube" }
                 }
                 if stream_on {
                     // dezenter Hinweis; Klick führt zu den Stream-Einstellungen
@@ -151,20 +147,16 @@ fn Header() -> Element {
                     }
                 }
             }
-            div { class: if msearch() { "relative mx-auto w-full max-w-xl" } else { "relative mx-auto hidden w-full max-w-xl sm:block" },
-                form { class: "relative",
+            div { class: if msearch() { "relative mx-auto w-full max-w-[640px]" } else { "relative mx-auto hidden w-full max-w-[640px] sm:block" },
+                form { class: "yt-search",
                     onsubmit: move |e| { e.prevent_default(); let t = match sel() { Some(i) => suggestions().get(i).cloned().unwrap_or(q()), None => q() }; q.set(t.clone()); go(t); },
-                    icons::Search { class: "pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/70" }
-                    if !focused() && q().is_empty() {
-                        kbd { class: "pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-border/60 px-1.5 text-[10px] text-muted-foreground/70 md:block", "/" }
-                    }
                     input {
                         id: "search",
                         r#type: "search",
                         autocomplete: "off",
                         enterkeyhint: "search",
-                        class: "h-9 w-full rounded-lg bg-secondary/60 pl-9 pr-8 text-[16px] outline-none transition-colors placeholder:text-muted-foreground/70 hover:bg-secondary focus:bg-secondary focus-visible:ring-1 focus-visible:ring-ring/40 sm:text-sm",
-                        placeholder: "Suchen oder Link einfügen",
+                        class: "h-full min-w-0 flex-1 bg-transparent px-4 text-[16px] outline-none placeholder:text-muted-foreground",
+                        placeholder: "Suchen",
                         value: "{q}",
                         onfocus: move |_| focused.set(true),
                         onblur: move |_| {
@@ -192,6 +184,9 @@ fn Header() -> Element {
                                 }
                             });
                         },
+                    }
+                    button { r#type: "submit", title: "Suchen", class: "flex w-16 shrink-0 items-center justify-center border-l border-[#303030] bg-white/[0.08] hover:bg-white/15",
+                        icons::Search { class: "size-5" }
                     }
                 }
                 if focused() && !suggestions().is_empty() {
@@ -237,7 +232,7 @@ fn NavItem(to: Route, label: String, active: bool, children: Element) -> Element
     let collapsed = SIDEBAR();
     rsx! {
         Link { to,
-            class: if active { "flex items-center gap-3 rounded-lg bg-sidenav-accent px-3 py-2 text-sm font-medium" } else { "flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-sidenav-accent/60 hover:text-foreground" },
+            class: if active { "flex h-10 items-center gap-5 rounded-lg bg-sidenav-accent px-3 text-sm font-medium" } else { "flex h-10 items-center gap-5 rounded-lg px-3 text-sm hover:bg-sidenav-accent" },
             title: "{label}",
             {children}
             if !collapsed { span { class: "truncate", "{label}" } }
@@ -250,12 +245,12 @@ fn Sidebar() -> Element {
     let route = use_route::<Route>();
     let s = SETTINGS();
     let collapsed = SIDEBAR();
-    let width = if collapsed { "w-16" } else { "w-60" };
+    let width = if collapsed { "w-[72px]" } else { "w-[240px]" };
     let profile_active = |id: i64| matches!(&route, Route::Feed { profile } if profile == &id.to_string());
     rsx! {
-        aside { class: "hidden {width} shrink-0 flex-col gap-1 overflow-y-auto border-r bg-sidenav p-2 md:flex",
+        aside { class: "hidden {width} shrink-0 flex-col gap-1 overflow-y-auto bg-sidenav px-3 py-2 md:flex",
             NavItem { to: Route::Home {}, label: if s.stream_mode { "Stream" } else { "Startseite" }, active: matches!(route, Route::Home {}),
-                icons::House { class: "size-4 shrink-0" }
+                icons::House { class: "size-5 shrink-0" }
             }
             if !s.stream_mode {
                 NavItem { to: Route::Feed { profile: String::new() }, label: "Abos-Feed", active: matches!(&route, Route::Feed { profile } if profile.is_empty()),
@@ -263,7 +258,7 @@ fn Sidebar() -> Element {
                 }
             }
             Link { to: match crate::pages::party::PARTY() { Some(id) => Route::PartyPage { id, k: String::new() }, None => Route::PartyStart {} },
-                class: if matches!(route, Route::PartyStart {} | Route::PartyPage { .. }) { "flex items-center gap-3 rounded-lg bg-sidenav-accent px-3 py-2 text-sm font-medium" } else { "flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-sidenav-accent/60 hover:text-foreground" },
+                class: if matches!(route, Route::PartyStart {} | Route::PartyPage { .. }) { "flex h-10 items-center gap-5 rounded-lg bg-sidenav-accent px-3 text-sm font-medium" } else { "flex h-10 items-center gap-5 rounded-lg px-3 text-sm hover:bg-sidenav-accent" },
                 title: "Watch-Partys",
                 icons::Users { class: "size-4 shrink-0" }
                 if !collapsed {
@@ -277,7 +272,7 @@ fn Sidebar() -> Element {
             }
             if s.twitch_enabled {
                 Link { to: Route::TwitchHome { game: String::new() },
-                    class: if matches!(route, Route::TwitchHome { .. } | Route::TwitchChannelPage { .. }) { "flex items-center gap-3 rounded-lg bg-sidenav-accent px-3 py-2 text-sm font-medium" } else { "flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-sidenav-accent/60 hover:text-foreground" },
+                    class: if matches!(route, Route::TwitchHome { .. } | Route::TwitchChannelPage { .. }) { "flex h-10 items-center gap-5 rounded-lg bg-sidenav-accent px-3 text-sm font-medium" } else { "flex h-10 items-center gap-5 rounded-lg px-3 text-sm hover:bg-sidenav-accent" },
                     title: "Twitch",
                     TwitchGlyph { class: "size-4 shrink-0" }
                     if !collapsed {
@@ -291,13 +286,10 @@ fn Sidebar() -> Element {
                     }
                 }
             }
-            if s.social_enabled && !s.stream_mode {
-                SocialNav {}
-            }
             div { class: "mx-3 my-1.5 border-t" }
             if s.stream_enabled {
             Link { to: Route::StreamPage {},
-                class: if matches!(route, Route::StreamPage {}) { "flex items-center gap-3 rounded-lg bg-sidenav-accent px-3 py-2 text-sm font-medium" } else { "flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-sidenav-accent/60 hover:text-foreground" },
+                class: if matches!(route, Route::StreamPage {}) { "flex h-10 items-center gap-5 rounded-lg bg-sidenav-accent px-3 text-sm font-medium" } else { "flex h-10 items-center gap-5 rounded-lg px-3 text-sm hover:bg-sidenav-accent" },
                 title: "Stream-Liste",
                 icons::Radio { class: "size-4 shrink-0" }
                 if !collapsed {
@@ -321,16 +313,21 @@ fn Sidebar() -> Element {
                     icons::History { class: "size-4 shrink-0" }
                 }
             }
+            if let Some(y) = RECAP_YEARS().first().copied() {
+                NavItem { to: Route::YearRecapPage { year: y.to_string() }, label: "Jahresrückblick {y}", active: matches!(&route, Route::YearRecapPage { .. }),
+                    icons::Sparkles { class: "size-5 shrink-0" }
+                }
+            }
             div { class: "mx-3 my-1.5 border-t" }
             NavItem { to: Route::SettingsPage { tab: String::new() }, label: "Einstellungen", active: matches!(route, Route::SettingsPage { .. }),
                 icons::Settings { class: "size-4 shrink-0" }
             }
             if s.twitch_enabled && !collapsed && !s.stream_mode && (!TW_LIVE().is_empty() || !TW_FOLLOWS().is_empty()) {
-                div { class: "mt-4 flex items-center gap-1.5 px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground", "Twitch" }
+                div { class: "mt-2 flex items-center gap-1.5 px-3 pb-1 pt-2 text-base font-semibold", "Twitch" }
                 for v in TW_LIVE() {
                     div { key: "{v.id}", onmouseenter: { let v = v.clone(); move |e: MouseEvent| *SIDE_PREVIEW.write() = Some((v.clone(), e.client_coordinates().y)) }, onmouseleave: move |_| *SIDE_PREVIEW.write() = None,
                         Link { to: Route::Watch { v: v.id.clone(), list: String::new(), t: String::new() },
-                            class: "flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm text-muted-foreground hover:bg-sidenav-accent/60 hover:text-foreground",
+                            class: "flex h-10 items-center gap-5 rounded-lg px-3 text-sm hover:bg-sidenav-accent",
                             span { class: "relative shrink-0",
                                 img { class: "size-6 rounded-full object-cover", src: v.author_thumb.clone().unwrap_or_default(), alt: "", loading: "lazy" }
                                 span { class: "absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border-2 border-sidenav bg-red-500" }
@@ -345,17 +342,17 @@ fn Sidebar() -> Element {
                 }
                 for f in TW_FOLLOWS().into_iter().filter(|f| !is_tw_live(&f.login)) {
                     Link { key: "{f.login}", to: Route::TwitchChannelPage { login: f.login.clone(), tab: String::new() },
-                        class: "flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm text-muted-foreground hover:bg-sidenav-accent/60 hover:text-foreground",
+                        class: "flex h-10 items-center gap-5 rounded-lg px-3 text-sm hover:bg-sidenav-accent",
                         img { class: "size-6 shrink-0 rounded-full object-cover opacity-70 grayscale-[40%]", src: "{f.thumb}", alt: "", loading: "lazy" }
                         span { class: "truncate", "{f.name}" }
                     }
                 }
             }
             if !PROFILES().is_empty() && !collapsed && !s.stream_mode {
-                div { class: "mt-4 px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground", "Profile" }
+                div { class: "mt-2 px-3 pb-1 pt-2 text-base font-semibold", "Profile" }
                 for p in PROFILES() {
                     Link { key: "{p.id}", to: Route::Feed { profile: p.id.to_string() },
-                        class: if profile_active(p.id) { "flex items-center gap-3 rounded-lg bg-sidenav-accent px-3 py-1.5 text-sm" } else { "flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm text-muted-foreground hover:bg-sidenav-accent/60 hover:text-foreground" },
+                        class: if profile_active(p.id) { "flex h-10 items-center gap-5 rounded-lg bg-sidenav-accent px-3 text-sm" } else { "flex h-10 items-center gap-5 rounded-lg px-3 text-sm hover:bg-sidenav-accent" },
                         span { class: "size-2.5 shrink-0 rounded-full", style: format!("background: {}", if p.color.is_empty() { "#888".to_string() } else { p.color.clone() }) }
                         span { class: "truncate", "{p.name}" }
                         span { class: "ml-auto text-xs text-muted-foreground", "{p.channels.len()}" }
@@ -363,7 +360,7 @@ fn Sidebar() -> Element {
                 }
             }
             if !s.hide_sidebar_subscriptions && !SUBS().is_empty() && !collapsed && !s.stream_mode {
-                div { class: "mt-4 px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground", "Abos" }
+                div { class: "mt-2 px-3 pb-1 pt-2 text-base font-semibold", "Abos" }
                 for sub in SUBS() {
                     {
                         // Gerade live: roter Punkt, Klick öffnet direkt den Livestream
@@ -372,7 +369,7 @@ fn Sidebar() -> Element {
                         rsx! {
                             div { key: "{sub.channel_id}", onmouseenter: { let lv = live.clone(); move |e: MouseEvent| { if let Some(v) = lv.clone() { *SIDE_PREVIEW.write() = Some((v, e.client_coordinates().y)); } } }, onmouseleave: move |_| *SIDE_PREVIEW.write() = None,
                                 Link { to,
-                                    class: "flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm text-muted-foreground hover:bg-sidenav-accent/60 hover:text-foreground",
+                                    class: "flex h-10 items-center gap-5 rounded-lg px-3 text-sm hover:bg-sidenav-accent",
                                     span { class: "relative shrink-0",
                                         if sub.thumb.is_empty() || s.hide_channel_avatars {
                                             span { class: "flex size-6 items-center justify-center rounded-full bg-muted text-[10px] font-semibold", {sub.name.chars().next().map(|c| c.to_string()).unwrap_or_default()} }
@@ -387,49 +384,6 @@ fn Sidebar() -> Element {
                             }
                         }
                     }
-                }
-            }
-        }
-    }
-}
-
-/// Seitenleiste: Social-Bereich mit einem Eintrag pro Plattform
-#[component]
-fn SocialNav() -> Element {
-    use crate::pages::social::{enabled_platforms, platform_name, PlatformGlyph};
-    let route = use_route::<Route>();
-    let collapsed = SIDEBAR();
-    let platforms = enabled_platforms();
-    if platforms.is_empty() {
-        return rsx! {};
-    }
-    // Aktive Plattform: Reiter, Profil oder Beitrag
-    let active: Option<String> = match &route {
-        Route::SocialHome { p } => Some(p.clone()),
-        Route::SocialProfilePage { platform, .. } | Route::SocialPostPage { platform, .. } => Some(platform.clone()),
-        _ => None,
-    };
-    let cls = |on: bool| if on { "flex items-center gap-3 rounded-lg bg-sidenav-accent px-3 py-2 text-sm font-medium" } else { "flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-sidenav-accent/60 hover:text-foreground" };
-    let count = |p: &str| SOCIAL_FOLLOWS().iter().filter(|f| p.is_empty() || f.platform == p).count();
-    rsx! {
-        if !collapsed {
-            div { class: "mt-2 px-3 pb-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/80", "Social" }
-        } else {
-            div { class: "mx-3 my-1.5 border-t" }
-        }
-        Link { to: Route::SocialHome { p: String::new() }, class: cls(active.as_deref() == Some("")), title: "Social-Feed",
-            icons::Sparkles { class: "size-4 shrink-0" }
-            if !collapsed {
-                span { class: "truncate", "Social-Feed" }
-                if count("") > 0 { span { class: "ml-auto text-[11px] text-muted-foreground tabular-nums", "{count(\"\")}" } }
-            }
-        }
-        for p in platforms {
-            Link { key: "{p}", to: Route::SocialHome { p: p.to_string() }, class: cls(active.as_deref() == Some(p)), title: "{platform_name(p)}",
-                PlatformGlyph { platform: p.to_string(), class: "size-4 shrink-0" }
-                if !collapsed {
-                    span { class: "truncate", "{platform_name(p)}" }
-                    if count(p) > 0 { span { class: "ml-auto text-[11px] text-muted-foreground tabular-nums", "{count(p)}" } }
                 }
             }
         }
@@ -458,12 +412,6 @@ fn BottomNav() -> Element {
                         if !TW_LIVE().is_empty() { span { class: "absolute -right-1 -top-0.5 size-2 rounded-full bg-red-500" } }
                     }
                     "Twitch"
-                }
-            }
-            if s.social_enabled && !s.stream_mode && !crate::pages::social::enabled_platforms().is_empty() {
-                Link { to: Route::SocialHome { p: String::new() }, class: item(matches!(route, Route::SocialHome { .. } | Route::SocialProfilePage { .. } | Route::SocialPostPage { .. })),
-                    icons::Sparkles { class: "size-[22px]" }
-                    "Social"
                 }
             }
             if s.stream_enabled {
