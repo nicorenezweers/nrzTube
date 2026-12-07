@@ -23,6 +23,17 @@ pub fn Layout() -> Element {
     }));
     let route_key = format!("{route:?}");
     use_effect(use_reactive!(|route_key| { let _ = route_key; if CTX.peek().is_some() { *CTX.write() = None; } if SIDE_PREVIEW.peek().is_some() { *SIDE_PREVIEW.write() = None; } }));
+    // Tab-Titel: laufendes Video auf der Videoseite, sonst nrzTube
+    let tab_title = if on_watch {
+        let id = NOW().map(|n| n.id).unwrap_or_default();
+        let t = DETAILS().filter(|d| d.id == id).map(|d| d.title).or_else(|| PENDING().filter(|p| p.id == id).map(|p| p.title)).unwrap_or_default();
+        if t.is_empty() { "nrzTube".to_string() } else { format!("{t} - nrzTube") }
+    } else {
+        "nrzTube".to_string()
+    };
+    use_effect(use_reactive!(|tab_title| {
+        if let Some(d) = web_sys::window().and_then(|w| w.document()) { d.set_title(&tab_title); }
+    }));
     let blur = if s.blur_thumbnails { "blur-thumbs" } else { "" };
     // Twitch-Livestatus alle zwei Minuten auffrischen
     use_future(|| async {
@@ -320,7 +331,7 @@ fn Sidebar() -> Element {
                     icons::History { class: "size-4 shrink-0" }
                 }
             }
-            if let Some(y) = RECAP_YEARS().first().copied() {
+            if let Some(y) = RECAP_YEARS().first().copied().filter(|y| { let (cy, m) = crate::pages::home::today_ym(); m == 11 && *y == cy }) {
                 NavItem { to: Route::YearRecapPage { year: y.to_string() }, label: "Jahresrückblick {y}", active: matches!(&route, Route::YearRecapPage { .. }),
                     icons::Sparkles { class: "size-5 shrink-0" }
                 }

@@ -67,7 +67,10 @@ pub fn YearRecapPage(year: String) -> Element {
         Some(Ok(r)) if r.total < 60.0 => rsx! {
             EmptyState { title: format!("Für {} gibt es keinen Rückblick", r.year), text: "In diesem Jahr wurde nichts geschaut – im privaten Stream-Modus und mit ausgeschaltetem Verlauf wird nichts gezählt.".to_string() }
         },
-        Some(Ok(r)) => rsx! { Story { r: r.clone() } },
+        Some(Ok(r)) => {
+            util::set_recap_seen(r.year);
+            rsx! { Story { r: r.clone() } }
+        }
     }
 }
 

@@ -3,5 +3,5 @@
   "app": "nrz-tube",
   "tagPrefix": "umbrel-",
   "package": "umbrel",
-  "releaseNotes": "Videos play in their original language (audio and title). No Continue watching on home - it moved to History and can be dismissed. New: autoplay mode (off, related, same channel) and sleep mode with its own sleep history."
+  "releaseNotes": "Yearly recap banner disappears once seen (sidebar entry stays until 31 December). The browser tab now shows the playing video title before nrzTube."
 }

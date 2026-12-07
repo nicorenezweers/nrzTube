@@ -8,6 +8,7 @@ use crate::components::*;
 use crate::pages::feed::Feed;
 use crate::pages::stream::StreamPage;
 use crate::state::*;
+use crate::util;
 use dioxus::prelude::*;
 use nrztube_types::*;
 
@@ -203,8 +204,9 @@ fn Recommendations() -> Element {
 fn RecapBanner() -> Element {
     let (y, m) = today_ym();
     let years = RECAP_YEARS();
-    let want = if m == 11 { y } else if m == 0 { y - 1 } else { return rsx! {} };
-    if !years.contains(&want) {
+    // Nur im Dezember und nur bis man ihn gesehen hat
+    let want = if m == 11 { y } else { return rsx! {} };
+    if !years.contains(&want) || util::recap_seen(want) {
         return rsx! {};
     }
     rsx! {

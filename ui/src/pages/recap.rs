@@ -49,6 +49,9 @@ pub fn RecapSettings() -> Element {
         div { class: "space-y-6",
             div { class: "flex flex-wrap items-center gap-2",
                 h2 { class: "mr-auto text-lg font-semibold", "Dein Recap" }
+                for y in crate::state::RECAP_YEARS() {
+                    crate::Link { key: "{y}", to: crate::Route::YearRecapPage { year: y.to_string() }, class: "rounded-lg bg-secondary px-3 py-1.5 text-sm hover:bg-accent", "Jahresrückblick {y}" }
+                }
                 for (k, l) in RANGES.iter() {
                     button { key: "{k}",
                         class: if range() == *k { "rounded-lg bg-foreground px-3 py-1.5 text-sm font-medium text-background" } else { "rounded-lg bg-secondary px-3 py-1.5 text-sm hover:bg-accent" },

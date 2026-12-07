@@ -129,3 +129,14 @@ pub fn timestamps(text: &str) -> Vec<(usize, usize, f64)> {
     }
     out
 }
+
+/// Jahresrückblick schon angesehen? (nur lokal im Browser gemerkt)
+pub fn recap_seen(year: i32) -> bool {
+    web_sys::window().and_then(|w| w.local_storage().ok().flatten()).and_then(|st| st.get_item(&format!("nrz_recap_seen_{year}")).ok().flatten()).is_some()
+}
+
+pub fn set_recap_seen(year: i32) {
+    if let Some(st) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) {
+        let _ = st.set_item(&format!("nrz_recap_seen_{year}"), "1");
+    }
+}
