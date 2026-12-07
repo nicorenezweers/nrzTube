@@ -108,6 +108,15 @@ pub async fn load_user_data() {
         if !s.stream_enabled {
             s.stream_mode = false;
         }
+        // Einmalig: der alte Standard "Deutsch" wird zur Originalsprache des Videos
+        let store = web_sys::window().and_then(|w| w.local_storage().ok().flatten());
+        if s.audio_lang == "de" && store.as_ref().is_some_and(|st| st.get_item("nrz_audio_native").ok().flatten().is_none()) {
+            s.audio_lang = "original".into();
+            let _ = api::put::<_, Settings>("/api/settings", &s).await;
+        }
+        if let Some(st) = store {
+            let _ = st.set_item("nrz_audio_native", "1");
+        }
         *SETTINGS.write() = s;
     }
     reload_subs().await;

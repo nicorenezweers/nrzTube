@@ -2,7 +2,7 @@ manifestVersion: 1
 id: nrz-tube
 category: media
 name: nrzTube
-version: "1.3.0"
+version: "1.4.0"
 tagline: YouTube und Twitch ohne Werbung und ohne Tracking – eine App fuer alles
 icon: http://100.78.107.162:8390/nicorenezweers/nrzStore/raw/branch/main/nrz-tube/icon.png
 port: 8455
@@ -62,7 +62,7 @@ description: >-
   Suche abonnieren oder unter Abos & Profile importieren. Braucht die App
   nrzGit (laedt das Programm von dort).
 releaseNotes: >-
-  nrzTube sieht jetzt aus wie YouTube. Neue Startseite mit Themen-Chips aus deinem Geschmack und endlosem Nachladen (ohne Begruendungen), Jahresrueckblick ab dem 1. Dezember. TikTok, Instagram, X und der Social-Feed sind entfernt.
+  Videos laufen jetzt in ihrer Originalsprache (Tonspur und Titel). Kein Weiterschauen mehr auf der Startseite – das gibt es jetzt im Verlauf und laesst sich wegdruecken. Neu: Autoplay-Modus (Ausser, Aehnliche, Selber Kanal) und Schlafmodus mit eigenem Sleep-Verlauf.
 developer: nrz
 website: http://100.78.107.162:8390/nicorenezweers/nrzTube
 submitter: nrz

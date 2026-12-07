@@ -138,6 +138,13 @@ fn Header() -> Element {
                     }
                     span { class: "text-xl font-bold tracking-tighter", "nrzTube" }
                 }
+                if SETTINGS().sleep_mode {
+                    Link { to: Route::SettingsPage { tab: "player".into() }, title: "Schlafmodus ist an – nichts landet im Verlauf",
+                        class: "flex items-center gap-1.5 rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground hover:text-foreground",
+                        icons::Moon { class: "size-3" }
+                        "Schlaf"
+                    }
+                }
                 if stream_on {
                     // dezenter Hinweis; Klick führt zu den Stream-Einstellungen
                     Link { to: Route::SettingsPage { tab: "stream".into() }, title: "Stream-Modus ist an",

@@ -105,6 +105,14 @@ CREATE TABLE IF NOT EXISTS twitch_follows (
   added INTEGER NOT NULL,
   PRIMARY KEY (user_id, login)
 );
+-- Sleep-Verlauf: Videos im Schlafmodus (zählt weder als gesehen noch für Empfehlungen)
+CREATE TABLE IF NOT EXISTS sleep_history (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  video_id TEXT NOT NULL,
+  json TEXT NOT NULL,
+  watched INTEGER NOT NULL,
+  PRIMARY KEY (user_id, video_id)
+);
 -- YouTube <-> Twitch (für alle Konten gleich; rejected = von Hand gelöst)
 CREATE TABLE IF NOT EXISTS channel_links (
   yt_id TEXT NOT NULL,
@@ -774,6 +782,34 @@ impl Db {
                 self.c().execute("DELETE FROM history WHERE user_id=?", [user])?
             }
         };
+        Ok(())
+    }
+
+    /// "Weiterschauen" wegdrücken: Stelle zurücksetzen, der Verlaufseintrag bleibt
+    pub fn dismiss_resume(&self, user: i64, video: &str) -> Result<()> {
+        self.c().execute("UPDATE history SET progress=0 WHERE user_id=? AND video_id=?", params![user, video])?;
+        Ok(())
+    }
+
+    pub fn add_sleep(&self, user: i64, v: &VideoItem) -> Result<()> {
+        self.c().execute(
+            "INSERT INTO sleep_history(user_id,video_id,json,watched) VALUES(?,?,?,?)
+             ON CONFLICT(user_id,video_id) DO UPDATE SET json=excluded.json, watched=excluded.watched",
+            params![user, v.id, serde_json::to_string(v)?, now()],
+        )?;
+        Ok(())
+    }
+
+    pub fn sleep_history(&self, user: i64, limit: i64) -> Vec<HistoryEntry> {
+        let c = self.c();
+        let Ok(mut st) = c.prepare("SELECT json,watched FROM sleep_history WHERE user_id=? ORDER BY watched DESC LIMIT ?") else { return vec![] };
+        st.query_map(params![user, limit], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))
+            .map(|it| it.flatten().filter_map(|(j, w)| Some(HistoryEntry { video: serde_json::from_str(&j).ok()?, watched: w, progress: 0.0 })).collect())
+            .unwrap_or_default()
+    }
+
+    pub fn clear_sleep(&self, user: i64) -> Result<()> {
+        self.c().execute("DELETE FROM sleep_history WHERE user_id=?", [user])?;
         Ok(())
     }
 

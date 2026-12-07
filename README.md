@@ -56,7 +56,7 @@ The server fetches everything itself – your browser never talks to Google or T
 - **YouTube look and feel** – header, sidebar, chips and video grid like YouTube
 - **Dynamic recommendations** – built from watch time, likes, subscriptions, searches and topics found in your history; computed locally, endless scrolling follows related videos
 - **Topic chips** that adapt to your taste, plus **All · Live · From your subscriptions · New for you**
-- **Continue watching** with progress bars
+- **Continue watching** in the history (dismissable), not on the home page
 - **Local subscriptions, playlists and history** – per account, searchable
 - **Profiles** group subscriptions into a focused feed
 - **Watch list & stream mode** – collect videos and play them back to back, optionally without history
@@ -87,6 +87,9 @@ The server fetches everything itself – your browser never talks to Google or T
 - **Yearly recap** from 1 December: watch time, top channel, top channels and videos, when you watch, streaks and discoveries – as full-screen cards
 
 ### 🧰 Comfort
+- **Original language** – the audio track and title of the language a video was published in (configurable)
+- **Autoplay mode** (player menu): off · related videos · next video of the same channel – for falling asleep
+- **Sleep mode**: what plays is kept out of history, watch time and recommendations and only listed in the sleep history
 - **Mini player** (draggable), **picture-in-picture**, multiple windows
 - **External player**: VLC, IINA, Infuse, M3U or copy the URL
 - **Screenshot** with `S` or the camera icon (PNG/JPEG)

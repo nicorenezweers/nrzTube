@@ -708,8 +708,10 @@ fn parse_video(id: &str, next: &Value, player: &Value) -> VideoDetails {
     // Player: Dauer, Jugendschutz, Schlagwörter
     if let Some(vd) = player.get("videoDetails") {
         d.duration = s(vd, "lengthSeconds").and_then(|x| x.parse().ok()).filter(|x| *x > 0);
-        if d.title.is_empty() {
-            d.title = s(vd, "title").unwrap_or_default();
+        // Der Player liefert Titel in der Sprache, in der das Video veröffentlicht wurde
+        // (die Seite "next" übersetzt automatisch in die eigene Sprache)
+        if let Some(t) = s(vd, "title").filter(|t| !t.is_empty()) {
+            d.title = t;
         }
         if d.author.is_empty() {
             d.author = s(vd, "author").unwrap_or_default();

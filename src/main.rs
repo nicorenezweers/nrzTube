@@ -256,6 +256,8 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/playlists/{id}/move", post(move_in_playlist))
         .route("/api/history", get(history).post(add_history).delete(clear_history))
         .route("/api/history/{vid}", get(history_entry).delete(delete_history_entry))
+        .route("/api/history/{vid}/dismiss", post(dismiss_history))
+        .route("/api/sleep-history", get(sleep_history).delete(clear_sleep_history))
         .route("/api/rating/{id}", get(get_rating).post(rate))
         .route("/api/home", get(home))
         .route("/api/twitch/channel/{login}", get(twitch_routes::channel))

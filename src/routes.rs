@@ -760,7 +760,15 @@ pub async fn history_entry(State(state): State<AppState>, User(me): User, Path(v
 
 pub async fn add_history(State(state): State<AppState>, User(me): User, Json(h): Json<HistoryUpdate>) -> R<Value> {
     let s = state.db.settings(me.id);
-    if !records_taste(&s) || !valid_item_id(&h.video.id) {
+    if !valid_item_id(&h.video.id) {
+        return Ok(Json(json!({ "ok": false })));
+    }
+    // Schlafmodus: nur in den Sleep-Verlauf, nicht in Verlauf, Sehzeit und Empfehlungen
+    if s.sleep_mode && s.save_history {
+        state.db.add_sleep(me.id, &h.video).map_err(|e| bad(&e.to_string()))?;
+        return Ok(Json(json!({ "ok": true, "sleep": true })));
+    }
+    if !records_taste(&s) {
         return Ok(Json(json!({ "ok": false })));
     }
     let progress = if s.save_position && !h.video.id.starts_with("tw:live:") { h.progress } else { 0.0 };
@@ -841,6 +849,22 @@ pub async fn prefetch(State(state): State<AppState>, User(me): User, Json(b): Js
 
 pub async fn delete_history_entry(State(state): State<AppState>, User(me): User, Path(vid): Path<String>) -> R<Value> {
     state.db.delete_history(me.id, Some(&vid)).map_err(|e| bad(&e.to_string()))?;
+    Ok(Json(json!({ "ok": true })))
+}
+
+/// "Weiterschauen" entfernen (Stelle zurücksetzen)
+pub async fn dismiss_history(State(state): State<AppState>, User(me): User, Path(vid): Path<String>) -> R<Value> {
+    state.db.dismiss_resume(me.id, &vid).map_err(|e| bad(&e.to_string()))?;
+    state.reco.invalidate(me.id).await;
+    Ok(Json(json!({ "ok": true })))
+}
+
+pub async fn sleep_history(State(state): State<AppState>, User(me): User) -> Json<Vec<HistoryEntry>> {
+    Json(state.db.sleep_history(me.id, 200))
+}
+
+pub async fn clear_sleep_history(State(state): State<AppState>, User(me): User) -> R<Value> {
+    state.db.clear_sleep(me.id).map_err(|e| bad(&e.to_string()))?;
     Ok(Json(json!({ "ok": true })))
 }
 

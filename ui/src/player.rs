@@ -214,6 +214,42 @@ fn save_history_ext(id: String, progress: f64, opened: bool) {
     });
 }
 
+/// Wirksamer Autoplay-Modus ("off", "related" oder "channel")
+pub fn effective_autoplay(s: &Settings) -> String {
+    match s.autoplay_mode.as_str() {
+        "" => if s.autoplay_next { "related".into() } else { "off".into() },
+        m => m.to_string(),
+    }
+}
+
+fn autoplay_label(s: &Settings) -> &'static str {
+    match effective_autoplay(s).as_str() {
+        "channel" => "selber Kanal",
+        "related" => "ähnliche",
+        _ => "aus",
+    }
+}
+
+/// Nächstes Video vom selben Kanal: das nächstältere nach dem aktuellen, sonst das neueste noch nicht gesehene
+async fn next_from_channel(d: &VideoDetails, current: &str) -> Option<Route> {
+    if d.author_id.is_empty() || is_twitch_id(&d.author_id) {
+        return None;
+    }
+    let page = api::get::<Page<Item>>(&format!("/api/channel/{}/tab/videos", api::enc(&d.author_id))).await.ok()?;
+    let vids: Vec<VideoItem> = page
+        .items
+        .into_iter()
+        .filter_map(|i| match i {
+            Item::Video(v) if !v.short && !v.live && !v.upcoming => Some(v),
+            _ => None,
+        })
+        .collect();
+    let seen: std::collections::HashSet<String> = api::get::<Vec<HistoryEntry>>("/api/history?q=&offset=0").await.map(|h| h.into_iter().map(|e| e.video.id).collect()).unwrap_or_default();
+    let pos = vids.iter().position(|v| v.id == current);
+    let after = pos.map(|i| &vids[i + 1..]).unwrap_or(&vids[..]);
+    after.iter().find(|v| !seen.contains(&v.id)).or_else(|| vids.iter().find(|v| v.id != current && !seen.contains(&v.id))).or_else(|| after.first()).map(|v| watch_route(&v.id, None, None))
+}
+
 /// Nächstes Video: Playlist, lokale Playlist oder (mit Autoplay) erstes ähnliches Video
 async fn next_video(now: &NowPlaying, forward: bool) -> Option<Route> {
     if let Some(pid) = now.local_list {
@@ -232,8 +268,18 @@ async fn next_video(now: &NowPlaying, forward: bool) -> Option<Route> {
         }
         return None;
     }
-    if forward && SETTINGS.peek().autoplay_next {
-        return d.related.first().map(|v| watch_route(&v.id, None, None));
+    if forward {
+        let st = SETTINGS.peek().clone();
+        let mode = match st.autoplay_mode.as_str() {
+            "" => if st.autoplay_next { "related" } else { "off" },
+            m => m,
+        }
+        .to_string();
+        match mode.as_str() {
+            "related" => return d.related.first().map(|v| watch_route(&v.id, None, None)),
+            "channel" => return next_from_channel(&d, &now.id).await.or_else(|| d.related.first().map(|v| watch_route(&v.id, None, None))),
+            _ => {}
+        }
     }
     None
 }
@@ -376,7 +422,7 @@ fn PlayerInner(big: bool) -> Element {
         let max_h: u32 = s.quality.parse().unwrap_or(0);
         let start = if started.peek().as_str() == l.info.id { video().map(|v| v.current_time()).unwrap_or(l.resume) } else { l.resume };
         // Bevorzugte Audiospur für mehrsprachige Videos (hls.js wählt sie beim Laden)
-        util::eval(&format!("window.__nrzAudioPref = {}", util::js_str(if s.audio_lang.is_empty() { "de" } else { &s.audio_lang })));
+        util::eval(&format!("window.__nrzAudioPref = {}", util::js_str(if s.audio_lang.is_empty() { "original" } else { &s.audio_lang })));
         let autoplay = s.autoplay || started.peek().as_str() == l.info.id;
         util::eval(&format!(
             "window.nrzAttach({}, {}, {}, {}, {}, {})",
@@ -1091,6 +1137,16 @@ fn PlayerInner(big: bool) -> Element {
                                 }
                                 MenuItem { label: "Geschwindigkeit", value: format!("{}×", rate()), onclick: move |_| menu.set(Menu::Speed) }
                                 MenuItem { label: "Nur Ton", value: if audio_only() { "an" } else { "aus" }, onclick: move |_| { audio_only.set(!audio_only()); menu.set(Menu::None); } }
+                                MenuItem { label: "Autoplay-Modus", value: autoplay_label(&settings), onclick: move |_| {
+                                    let next = match effective_autoplay(&SETTINGS.peek()).as_str() { "off" => "related", "related" => "channel", _ => "off" };
+                                    update_settings(|x| x.autoplay_mode = next.to_string());
+                                    toast(match next { "channel" => "Autoplay: nächstes Video vom selben Kanal", "related" => "Autoplay: ähnliche Videos", _ => "Autoplay aus" });
+                                } }
+                                MenuItem { label: "Schlafmodus", value: if settings.sleep_mode { "an" } else { "aus" }, onclick: move |_| {
+                                    let n = !SETTINGS.peek().sleep_mode;
+                                    update_settings(|x| x.sleep_mode = n);
+                                    toast(if n { "Schlafmodus an – nichts landet im Verlauf" } else { "Schlafmodus aus" });
+                                } }
                                 MenuItem { label: "Wiederholen", value: if settings.loop_video { "an" } else { "aus" }, onclick: move |_| {
                                     let n = !SETTINGS.peek().loop_video; update_settings(|s| s.loop_video = n); if let Some(v) = video() { v.set_loop(n); } } }
                                 MenuItem { label: "Tastenkürzel", value: "?", onclick: move |_| { *SHORTCUTS.write() = true; menu.set(Menu::None); } }

@@ -48,7 +48,6 @@ pub fn today_ym() -> (i32, u32) {
 fn Recommendations() -> Element {
     let mut chip = use_signal(|| "all".to_string());
     let mut items = use_signal(Vec::<RecoItem>::new);
-    let mut resume = use_signal(Vec::<HistoryEntry>::new);
     let mut topics = use_signal(Vec::<String>::new);
     let mut cold = use_signal(|| false);
     let mut page = use_signal(|| 0u32);
@@ -78,9 +77,8 @@ fn Recommendations() -> Element {
             busy.set(false);
             match r {
                 Ok(f) => {
-                    load_dearrow(f.items.iter().map(|i| i.video.id.clone()).chain(f.resume.iter().map(|h| h.video.id.clone())).collect());
+                    load_dearrow(f.items.iter().map(|i| i.video.id.clone()).collect());
                     if p == 0 {
-                        resume.set(f.resume.clone());
                         cold.set(f.cold);
                         if topic.is_empty() {
                             topics.set(f.topics.clone());
@@ -182,18 +180,6 @@ fn Recommendations() -> Element {
                     }
                 }
                 if cur == "all" { RecapBanner {} }
-                if !resume().is_empty() && cur == "all" {
-                    section { class: "mb-8",
-                        h2 { class: "mb-3 text-xl font-bold", "Weiterschauen" }
-                        div { class: "shelf -mx-3 flex snap-x gap-4 overflow-x-auto px-3 md:mx-0 md:px-0",
-                            for h in resume().iter().cloned() {
-                                div { key: "{h.video.id}", class: "w-64 shrink-0 snap-start sm:w-72",
-                                    VideoCard { v: h.video.clone(), progress: Some(h.progress) }
-                                }
-                            }
-                        }
-                    }
-                }
                 if list.is_empty() && !busy() {
                     EmptyState { title: "Hier ist noch nichts", text: "In dieser Auswahl gibt es gerade keine Videos.".to_string() }
                 } else {

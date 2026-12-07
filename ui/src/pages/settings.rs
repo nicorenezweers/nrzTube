@@ -327,7 +327,10 @@ fn PlayerSettings() -> Element {
     rsx! {
         Section { title: "Wiedergabe",
             {toggle!(s, autoplay, "Automatisch abspielen", Some("Video startet beim Öffnen"))}
-            {toggle!(s, autoplay_next, "Nächstes Video automatisch", Some("Nach dem Ende das erste ähnliche Video abspielen (Playlists laufen immer weiter)"))}
+            SettingRow { title: "Autoplay-Modus", text: "Was nach dem Ende eines Videos kommt (Playlists laufen immer weiter). Auch im Player-Menü umschaltbar – z. B. zum Einschlafen: immer das nächste Video vom selben Kanal.".to_string(),
+                Select { value: crate::player::effective_autoplay(&s), options: o(&[("off", "Aus"), ("related", "Ähnliche Videos"), ("channel", "Selber Kanal")]), onchange: move |v: String| update_settings(|x| x.autoplay_mode = v) }
+            }
+            {toggle!(s, sleep_mode, "Schlafmodus", Some("Gesehenes landet nur im Sleep-Verlauf: nicht im Verlauf, nicht in der Sehzeit und nicht in den Empfehlungen – so verschwinden keine Vorschläge, nur weil sie nachts liefen"))}
             {toggle!(s, remember_position, "An letzter Stelle weiterschauen")}
             {toggle!(s, loop_video, "Video wiederholen")}
             {toggle!(s, mini_player, "Mini-Player", Some("Beim Verlassen der Video-Seite in einer Ecke weiterspielen"))}
@@ -339,8 +342,8 @@ fn PlayerSettings() -> Element {
                 Select { value: s.codec.clone(), options: o(&[("avc1", "H.264 (bis 1080p)"), ("any", "Alle (VP9, bis 4K)")]), onchange: move |v| update_settings(|x| x.codec = v) }
             }
             {toggle!(s, can_i_react, "Can I React", Some("Reaktionsrichtlinien der Kanäle unter dem Video (canireact.com)"))}
-            SettingRow { title: "Audiospur", text: "Bei Videos mit mehreren Tonspuren (z. B. synchronisiert); sonst die Originalspur".to_string(),
-                Select { value: s.audio_lang.clone(), options: o(&[("de", "Deutsch"), ("original", "Original"), ("en", "Englisch"), ("es", "Spanisch"), ("fr", "Französisch"), ("it", "Italienisch"), ("pt", "Portugiesisch"), ("pl", "Polnisch"), ("tr", "Türkisch"), ("ru", "Russisch"), ("ja", "Japanisch")]), onchange: move |v| update_settings(|x| x.audio_lang = v) }
+            SettingRow { title: "Audiospur", text: "Bei Videos mit mehreren Tonspuren: standardmäßig die Sprache, in der das Video veröffentlicht wurde".to_string(),
+                Select { value: s.audio_lang.clone(), options: o(&[("original", "Originalsprache des Videos"), ("de", "Deutsch"), ("en", "Englisch"), ("es", "Spanisch"), ("fr", "Französisch"), ("it", "Italienisch"), ("pt", "Portugiesisch"), ("pl", "Polnisch"), ("tr", "Türkisch"), ("ru", "Russisch"), ("ja", "Japanisch")]), onchange: move |v| update_settings(|x| x.audio_lang = v) }
             }
             SettingRow { title: "Standard-Geschwindigkeit",
                 Select { value: format!("{}", s.speed), options: o(&[("0.5", "0.5×"), ("0.75", "0.75×"), ("1", "Normal"), ("1.25", "1.25×"), ("1.5", "1.5×"), ("1.75", "1.75×"), ("2", "2×")]), onchange: move |v: String| update_settings(|x| x.speed = v.parse().unwrap_or(1.0)) }

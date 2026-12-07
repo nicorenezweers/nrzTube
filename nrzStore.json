@@ -3,5 +3,5 @@
   "app": "nrz-tube",
   "tagPrefix": "umbrel-",
   "package": "umbrel",
-  "releaseNotes": "YouTube look, new dynamic home feed with topic chips and endless loading (no more reasons), yearly recap from 1 December. TikTok, Instagram, X and the social feed were removed."
+  "releaseNotes": "Videos play in their original language (audio and title). No Continue watching on home - it moved to History and can be dismissed. New: autoplay mode (off, related, same channel) and sleep mode with its own sleep history."
 }

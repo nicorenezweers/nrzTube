@@ -616,6 +616,10 @@ pub struct Settings {
     // Player
     pub autoplay: bool,
     pub autoplay_next: bool,
+    /// Autoplay-Modus: "" (wie "Nächstes Video automatisch"), "off", "related" (ähnliche Videos) oder "channel" (selber Kanal)
+    pub autoplay_mode: String,
+    /// Schlafmodus: nichts landet im Verlauf oder in den Empfehlungen, nur im Sleep-Verlauf
+    pub sleep_mode: bool,
     /// "auto", "2160", "1440", "1080", "720", "480", "360", "240", "144", "audio"
     pub quality: String,
     /// "avc1" (H.264, sparsam) oder "any" (auch VP9 bis 4K)
@@ -625,7 +629,7 @@ pub struct Settings {
     pub remember_position: bool,
     pub captions: bool,
     pub caption_lang: String,
-    /// Bevorzugte Audiospur bei mehrsprachigen Videos ("de", "en", … oder "original")
+    /// Bevorzugte Audiospur bei mehrsprachigen Videos ("original" = Sprache des Videos, sonst "de", "en", …)
     pub audio_lang: String,
     pub loop_video: bool,
     pub theater: bool,
@@ -741,6 +745,8 @@ impl Default for Settings {
             list_view: false,
             autoplay: true,
             autoplay_next: false,
+            autoplay_mode: String::new(),
+            sleep_mode: false,
             quality: "auto".into(),
             codec: "avc1".into(),
             speed: 1.0,
@@ -748,7 +754,7 @@ impl Default for Settings {
             remember_position: true,
             captions: false,
             caption_lang: "de".into(),
-            audio_lang: "de".into(),
+            audio_lang: "original".into(),
             loop_video: false,
             theater: true,
             external_player: "vlc".into(),

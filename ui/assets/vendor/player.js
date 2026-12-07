@@ -51,7 +51,7 @@
       hls.on(window.Hls.Events.AUDIO_TRACKS_UPDATED, function () {
         if (audioChosen) return;
         audioChosen = true;
-        const i = pickAudio(hls.audioTracks || [], window.__nrzAudioPref || "de");
+        const i = pickAudio(hls.audioTracks || [], window.__nrzAudioPref || "original");
         if (i >= 0 && i !== hls.audioTrack) hls.audioTrack = i;
       });
       hls.on(window.Hls.Events.ERROR, function (_e, data) {
@@ -159,7 +159,7 @@
 
   function pickAudio(tracks, pref) {
     if (!tracks.length) return -1;
-    pref = (pref || "de").toLowerCase();
+    pref = (pref || "original").toLowerCase();
     if (pref !== "original") {
       const want = tracks.findIndex(function (t) { return (t.lang || "").toLowerCase().split("-")[0] === pref; });
       if (want >= 0) return want;
