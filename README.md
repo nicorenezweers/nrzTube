@@ -10,4 +10,4 @@ ohne Container-Registry und ohne Login installiert werden kann. Der Quellcode li
 | `deno-<arch>.gz` | Deno 2.9.8 (MIT), JavaScript für yt-dlp |
 | `SHA256SUMS` | Prüfsummen |
 
-Stand: nrzTube 1.4.0, gebaut aus `29509ec` mit `build/umbrel-release.sh 1.4.0`.
+Stand: nrzTube 1.4.1, gebaut aus `55833b3` mit `build/umbrel-release.sh 1.4.1`.
